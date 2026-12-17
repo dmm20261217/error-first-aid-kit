@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>报错急救包 · 看得懂错误，做出修改</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<meta name="description" content="面向英语专业学生与代码小白的 Debug 排错模拟器：6 个真实英文报错场景，读懂报错，学会正确向 AI 提问。">
+<style>
+  :root{
+    --red:#e5484d; --red-d:#c93b40; --red-l:#fff1f1;
+    --green:#1f9d63; --green-l:#eaf7f0;
+    --amber:#c8860d; --amber-l:#fff6e5;
+    --ink:#232936; --sub:#5b6474; --line:#ececf1;
+    --bg:#faf9fb; --card:#ffffff; --mono:#1e2430;
+    --shadow:0 10px 40px rgba(30,36,48,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+  .brand .kit{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background:var(--red);color:#fff;border-radius:10px;font-size:18px}
+  .nav-links{display:flex;gap:22px;font-size:14px;color:var(--sub)}
+  .nav-links a:hover{color:var(--red)}
+  .btn-ghost{border:1px solid var(--line);background:#fff;padding:8px 16px;border-radius:10px;font-size:14px;cursor:pointer;color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--red);color:var(--red)}
+
+  .hero{background:linear-gradient(135deg,#fff4f4 0%,#fffaf3 100%);border-bottom:1px solid var(--line)}
+  .hero .wrap{padding:64px 20px 58px;display:grid;grid-template-columns:1.2fr .8fr;gap:44px;align-items:center}
+  .tag{display:inline-block;background:var(--red-l);color:var(--red-d);font-size:13px;font-weight:700;padding:6px 14px;border-radius:99px;margin-bottom:18px}
+  .hero h1{font-size:44px;line-height:1.25;letter-spacing:-1px;margin-bottom:18px}
+  .hero h1 em{font-style:normal;color:var(--red)}
+  .hero p{font-size:17px;color:var(--sub);margin-bottom:26px;max-width:520px}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}
+  .btn-primary{background:var(--red);color:#fff;box-shadow:0 8px 22px rgba(229,72,77,.28)}
+  .btn-primary:hover{background:var(--red-d);transform:translateY(-2px)}
+  .btn-outline{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-outline:hover{border-color:var(--red);color:var(--red)}
+  .hero-visual{background:#1e2430;border-radius:16px;padding:18px;box-shadow:var(--shadow);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;color:#c9d1df;position:relative;transform:rotate(1deg)}
+  .hero-visual .dots{display:flex;gap:6px;margin-bottom:14px}
+  .hero-visual .dots i{width:10px;height:10px;border-radius:50%;background:#3a4252}
+  .hero-visual .dots i:nth-child(1){background:#ff605c}.hero-visual .dots i:nth-child(2){background:#ffbd44}.hero-visual .dots i:nth-child(3){background:#00ca4e}
+  .hero-visual .err{color:#ff7b72}.hero-visual .ok{color:#7ee787}
+
+  section{padding:70px 0}
+  .sec-head{text-align:center;margin-bottom:40px}
+  .sec-head .kicker{color:var(--red);font-weight:800;font-size:14px;letter-spacing:1px}
+  .sec-head h2{font-size:32px;margin:8px 0 10px;letter-spacing:-.5px}
+  .sec-head p{color:var(--sub);font-size:16px;max-width:640px;margin:0 auto}
+
+  .pain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .pain{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:var(--shadow)}
+  .pain .ic{font-size:28px;margin-bottom:12px}
+  .pain h3{font-size:17px;margin-bottom:8px}
+  .pain p{color:var(--sub);font-size:14px}
+
+  .sim{background:linear-gradient(180deg,#fff 0%,#fffaf9 100%);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:var(--shadow)}
+  .sim-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+  .sim-top h3{font-size:18px}
+  .badge{background:var(--red-l);color:var(--red-d);font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px}
+  .scene-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:18px;border-bottom:1px dashed var(--line)}
+  .scene-tab{border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:.18s}
+  .scene-tab:hover{border-color:var(--red);color:var(--red)}
+  .scene-tab.active{background:var(--red);border-color:var(--red);color:#fff}
+  .scene-count{margin-left:auto;font-size:12px;color:var(--sub);align-self:center}
+  .terminal{background:var(--mono);border-radius:14px;padding:20px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13.5px;color:#c9d1df;overflow-x:auto;line-height:1.9}
+  .terminal .muted{color:#7d8798}.terminal .kw{color:#ff7b72}.terminal .fn{color:#d2a8ff}.terminal .str{color:#a5d6ff}.terminal .file{color:#79c0ff}.terminal .num{color:#79c0ff}.terminal .caret{color:#7ee787}
+  .terminal .line-hl{background:rgba(229,72,77,.12);display:block;margin:0 -20px;padding:0 20px;border-left:3px solid var(--red)}
+  .q{font-size:18px;font-weight:800;margin:26px 0 16px}
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .opt{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:18px;text-align:left;cursor:pointer;transition:.18s;font-size:14.5px;line-height:1.6}
+  .opt:hover{border-color:var(--red);transform:translateY(-2px);box-shadow:0 8px 20px rgba(229,72,77,.1)}
+  .opt .letter{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--bg);font-weight:800;margin-bottom:10px;color:var(--sub)}
+  .opt b{display:block;margin-bottom:4px;color:var(--ink)}
+  .opt span{color:var(--sub);font-size:13px}
+
+  .feedback{margin-top:24px;border-radius:16px;padding:24px;display:none;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .feedback.show{display:block}
+  .feedback.wrong{background:var(--amber-l);border:1px solid #f3dca8}
+  .feedback.right{background:var(--green-l);border:1px solid #bfe6d0}
+  .feedback h4{font-size:18px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .feedback.wrong h4{color:#9a6700}.feedback.right h4{color:var(--green)}
+  .feedback p{font-size:14.5px;color:var(--sub);margin-bottom:8px}
+  .feedback strong{color:var(--ink)}
+
+  .reveal{margin-top:26px;display:none}
+  .reveal.show{display:block;animation:fade .4s ease}
+  .block{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+  .block h4{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .step-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;font-weight:800;flex:none}
+  .decode-row{display:grid;grid-template-columns:190px 1fr;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px;align-items:start}
+  .decode-row:last-child{border:none}
+  .decode-row .part{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--red-d);font-size:13px}
+  .decode-row .desc{color:var(--sub)}
+  .prompt-box{position:relative;background:var(--mono);color:#d5dbe6;border-radius:12px;padding:18px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+  .copy-btn{position:absolute;top:10px;right:10px;background:#2d3546;color:#c9d1df;border:none;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+  .copy-btn:hover{background:#3a4459;color:#fff}
+  .fix{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+  .fix .bad{background:#ffe7e7;color:#c93b40;padding:8px 14px;border-radius:8px;text-decoration:line-through}
+  .fix .arrow{color:var(--sub)}
+  .fix .good{background:var(--green-l);color:var(--green);padding:8px 14px;border-radius:8px;font-weight:700}
+  .sim-actions{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .retry,.next{background:none;border:none;font-size:14px;font-weight:700;cursor:pointer;padding:0}
+  .retry{color:var(--sub)}.retry:hover{text-decoration:underline}
+  .next{color:var(--red)}.next:hover{text-decoration:underline}
+
+  .gloss{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .g-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .g-item .g-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .g-item code{font-family:ui-monospace,Consolas,monospace;font-size:14px;font-weight:700;color:var(--red-d)}
+  .g-item .zh{font-size:12px;background:var(--bg);color:var(--sub);padding:3px 9px;border-radius:99px}
+  .g-item p{font-size:13.5px;color:var(--sub)}
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 20px;position:relative}
+  .step .n{font-size:34px;font-weight:800;color:var(--red-l);line-height:1;margin-bottom:12px}
+  .step h3{font-size:16px;margin-bottom:8px}
+  .step p{font-size:13.5px;color:var(--sub)}
+
+  footer{background:var(--mono);color:#aab3c2;padding:38px 0;font-size:14px}
+  footer .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+  footer b{color:#fff}
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:760px){
+    .hero .wrap{grid-template-columns:1fr;padding-top:44px}.hero h1{font-size:34px}.hero-visual{transform:none}
+    .pain-grid,.opts,.gloss{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}
+    .nav-links{display:none}.decode-row{grid-template-columns:1fr;gap:2px}.sim{padding:20px}.scene-count{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand"><span class="kit">✚</span> 报错急救包</div>
+    <div class="nav-links">
+      <a href="#sim">排错模拟器</a>
+      <a href="#gloss">报错词典</a>
+      <a href="#method">四步法</a>
+    </div>
+    <button class="btn-ghost" onclick="document.getElementById('sim').scrollIntoView({behavior:'smooth'})">开始急救 →</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="tag">🩹 给代码小白 / 英专生的 Debug 入门</span>
+      <h1>满屏红字别慌，<br><em>看得懂错误，做出修改</em></h1>
+      <p>AI 写的代码大概率会报错。与其重装系统、自己硬改，不如学会读懂英文报错、把问题问对。这里用 <b>6 个真实场景</b>，手把手带你从"崩溃"练到"会改"。</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="document.getElementById('sim').scrollIntoView({behavior:'smooth'})">▶ 进入排错模拟器</button>
+        <button class="btn btn-outline" onclick="document.getElementById('gloss').scrollIntoView({behavior:'smooth'})">查看报错词典</button>
+      </div>
+    </div>
+    <div class="hero-visual" aria-label="错误截图示意">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div><span class="muted">$ python read_data.py</span></div>
+      <div>&nbsp;</div>
+      <div class="line-hl"><span class="kw">Traceback</span> (most recent call last):</div>
+      <div>&nbsp;&nbsp;File <span class="str">"read_data.py"</span>, line 3, in &lt;module&gt;</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;with <span class="fn">open</span>(<span class="str">'data.text'</span>) as f:</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;^^^^^^^^^^^^</div>
+      <div class="err">FileNotFoundError: [Errno 2] No such file or directory: 'data.text'</div>
+      <div>&nbsp;</div>
+      <div><span class="caret">▍</span> 别急 —— 这行英文其实在告诉你答案。</div>
+    </div>
+  </div>
+</div>
+
+<section id="pain">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">PAIN POINT · 你是不是也这样</div>
+      <h2>看到红字，第一反应是放弃？</h2>
+      <p>报错不是"你不行"的证明，它只是一句英文提示。读懂它，问题就解决了一半。</p>
+    </div>
+    <div class="pain-grid">
+      <div class="pain"><div class="ic">😵</div><h3>满屏红字直接崩溃</h3><p>看到一长串英文就头大，直接关掉编辑器，放弃治疗。</p></div>
+      <div class="pain"><div class="ic">🖥️</div><h3>以为是电脑坏了</h3><p>第一想法居然是重装系统 / 重启电脑，其实和硬件毫无关系。</p></div>
+      <div class="pain"><div class="ic">🔨</div><h3>自己硬改越改越乱</h3><p>凭感觉乱删代码，旧错没走、新错又来，最后彻底失控。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="sim" style="background:#f6f5f8">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">DEBUG SIMULATOR · 核心功能</div>
+      <h2>Debug 排错模拟器</h2>
+      <p>6 个真实英文报错，逐个练。先看报错，再选怎么办，选完对照解析——练的是"读懂"和"问对"。</p>
+    </div>
+
+    <div class="sim">
+      <div class="scene-tabs" id="sceneTabs"></div>
+      <div class="sim-top">
+        <h3 id="simTitle">🚨 场景</h3>
+        <span class="badge" id="simBadge"></span>
+      </div>
+
+      <div class="terminal" id="terminal"></div>
+
+      <div class="q">面对这个报错，你的第一反应是？</div>
+      <div class="opts">
+        <button class="opt" onclick="choose('A')"><span class="letter">A</span><b>电脑坏了，重装系统</b><span>重启 / 重装，说不定就好了</span></button>
+        <button class="opt" onclick="choose('B')"><span class="letter">B</span><b>把报错发给 AI 正确提问</b><span>让 AI 用大白话解释并给出改法</span></button>
+        <button class="opt" onclick="choose('C')"><span class="letter">C</span><b>自己硬改代码</b><span>凭感觉乱删乱试，碰运气</span></button>
+      </div>
+
+      <div class="feedback" id="fb"></div>
+
+      <div class="reveal" id="reveal">
+        <div class="block">
+          <h4><span class="step-n">1</span> 正确的追问话术（复制就能用）</h4>
+          <p style="color:var(--sub);font-size:14px;margin-bottom:12px">提问的关键：<b>说明身份 + 贴完整报错 + 贴相关代码 + 提出明确要求</b>。把下面这段发给 AI：</p>
+          <div class="prompt-box" id="promptText"></div>
+          <button class="copy-btn" onclick="copyPrompt()">📋 复制话术</button>
+        </div>
+
+        <div class="block">
+          <h4><span class="step-n">2</span> 读懂报错：每一段英文都在说话</h4>
+          <div id="decodeRows"></div>
+        </div>
+
+        <div class="block">
+          <h4><span class="step-n">3</span> 找到根因</h4>
+          <p id="rootTitle" style="font-weight:800;font-size:15px;margin-bottom:10px"></p>
+          <p id="rootDesc" style="color:var(--sub);font-size:14.5px;margin-bottom:14px"></p>
+          <div class="fix">
+            <span class="bad" id="fixBad"></span>
+            <span class="arrow">→ 改成 →</span>
+            <span class="good" id="fixGood"></span>
+          </div>
+          <div class="sim-actions">
+            <span id="successNote" style="color:var(--sub);font-size:13.5px"></span>
+            <button class="retry" onclick="resetSim()">↻ 再练一次</button>
+            <button class="next" id="nextBtn" onclick="nextScene()">下一个场景 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gloss">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">ERROR DICTIONARY · 语言学习</div>
+      <h2>常见英文报错词典</h2>
+      <p>报错里的英文其实很固定。记住这些高频词，下次看到就不再慌。</p>
+    </div>
+    <div class="gloss">
+      <div class="g-item"><div class="g-top"><code>FileNotFoundError</code><span class="zh">找不到文件</span></div><p>open() 的文件名或路径写错、文件不在当前目录。核对拼写与位置。</p></div>
+      <div class="g-item"><div class="g-top"><code>ModuleNotFoundError</code><span class="zh">找不到模块</span></div><p>库没安装或名字拼错。试试 pip install 对应包名。</p></div>
+      <div class="g-item"><div class="g-top"><code>NameError</code><span class="zh">名字未定义</span></div><p>变量或函数没定义就用了，多半是拼写错误。</p></div>
+      <div class="g-item"><div class="g-top"><code>SyntaxError</code><span class="zh">语法错误</span></div><p>少了括号、冒号或引号。检查报错行附近的标点。</p></div>
+      <div class="g-item"><div class="g-top"><code>IndentationError</code><span class="zh">缩进错误</span></div><p>Python 靠缩进划分代码块，空格 / Tab 要统一。</p></div>
+      <div class="g-item"><div class="g-top"><code>TypeError</code><span class="zh">类型错误</span></div><p>对的类型不对的操作，比如拿字符串当数字相加。</p></div>
+      <div class="g-item"><div class="g-top"><code>KeyError</code><span class="zh">键不存在</span></div><p>字典里没有这个 key，检查键名拼写。</p></div>
+      <div class="g-item"><div class="g-top"><code>IndexError</code><span class="zh">索引越界</span></div><p>列表下标超出范围，记住 Python 从 0 开始数。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="method" style="background:#f6f5f8">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">METHODOLOGY · 可复用方法</div>
+      <h2>排错四步法</h2>
+      <p>把练习的经验沉淀成流程，以后遇到任何报错都能照着做。</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>先别慌，复制完整报错</h3><p>把整段 Traceback 原样复制下来，不要只截最后一行——上下文很重要。</p></div>
+      <div class="step"><div class="n">02</div><h3>读最后一行</h3><p>它包含"错误类型 + 具体原因"，先搞明白系统到底在抱怨什么。</p></div>
+      <div class="step"><div class="n">03</div><h3>往上找位置</h3><p>定位到出错的文件名和行号，回去看那一行代码，寻找拼写 / 路径线索。</p></div>
+      <div class="step"><div class="n">04</div><h3>把问题问对</h3><p>带着"报错 + 代码 + 身份 + 要求"去问 AI，拿到解释和改法后再动手。</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div><b>✚ 报错急救包</b> · 看得懂错误，做出修改</div>
+    <div>面向英专生与代码小白的语言 × 编程入门小项目</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast">已复制到剪贴板 ✅</div>
+
+<script>
+const SCENARIOS = [
+  {
+    tab:'① 找不到文件', title:'🚨 场景 1：运行 Python 脚本，程序罢工了', badge:'真实报错 · FILE NOT FOUND',
+    terminal:`<div><span class="muted">$ python read_data.py</span></div>
+<div>&nbsp;</div>
+<div><span class="kw">Traceback</span> (most recent call last):</div>
+<div>&nbsp;&nbsp;File <span class="str">"read_data.py"</span>, line <span class="num">3</span>, in &lt;module&gt;</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;with <span class="fn">open</span>(<span class="str">'data.text'</span>) as f:</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;^^^^^^^^^^^^</div>
+<div class="line-hl"><span class="err">FileNotFoundError: [Errno 2] No such file or directory: 'data.text'</span></div>`,
+    err:"FileNotFoundError: [Errno 2] No such file or directory: 'data.text'",
+    code:"with open('data.text') as f:\n    data = f.read()",
+    note:"我的脚本 read_data.py 和 data.txt 在同一个文件夹。",
+    decode:[
+      ['Traceback (most recent call last)','"追踪回溯"——下面是错误发生的完整路径，从最先出错的地方往下看。'],
+      ['File "read_data.py", line 3','出错的<b>文件</b>和<b>行号</b>：第 3 行。先去这里定位现场。'],
+      ["with open('data.text')",'出错那一行代码本身。<b>注意文件名：data.text</b> —— 线索就藏在这里。'],
+      ['FileNotFoundError','错误类型："找不到文件"。<em>not found</em> = 没找到。'],
+      ["No such file or directory: 'data.text'",'具体原因：系统里根本不存在叫 <b>data.text</b> 的文件。']
+    ],
+    cause:'文件名拼写错误',
+    rootTitle:'找到根因：一个字母的拼写错误',
+    rootDesc:'你的文件其实叫 <b>data.txt</b>，但代码里敲成了 <b>data.text</b>（把 <code>txt</code> 写成了 <code>text</code>）。系统当然找不到！报错里被反复打印的文件名，就是在提醒你。',
+    bad:"open('data.text')", good:"open('data.txt')", success:'✅ 改完重新运行，程序恢复正常。'
+  },
+  {
+    tab:'② 找不到模块', title:'🚨 场景 2：导入库就报错', badge:'真实报错 · MODULE NOT FOUND',
+    terminal:`<div><span class="muted">$ python analyze.py</span></div>
+<div>&nbsp;</div>
+<div><span class="kw">Traceback</span> (most recent call last):</div>
+<div>&nbsp;&nbsp;File <span class="str">"analyze.py"</span>, line <span class="num">1</span>, in &lt;module&gt;</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">import</span> <span class="fn">panda</span> <span class="kw">as</span> pd</div>
+<div class="line-hl"><span class="err">ModuleNotFoundError: No module named 'panda'</span></div>`,
+    err:"ModuleNotFoundError: No module named 'panda'",
+    code:"import panda as pd",
+    note:"我想用的是数据分析库 pandas。",
+    decode:[
+      ['ModuleNotFoundError','错误类型："找不到模块"。<em>module</em> = 模块 / 库。'],
+      ["No module named 'panda'",'具体原因：当前环境里没有叫 <b>panda</b> 的模块。'],
+      ['import panda as pd','出错的导入语句。<b>库名 panda 少写了一个 s</b>。'],
+      ['import / as','<em>import</em> = 导入，<em>as</em> = 起别名（pd 是惯用缩写）。']
+    ],
+    cause:'库名拼错（或库没安装）',
+    rootTitle:'找到根因：库名少了一个字母',
+    rootDesc:'你想导入的是 <b>pandas</b>，代码却写成 <b>panda</b>。这类错误有两种可能：<b>拼写错误</b>，或<b>库确实没装</b>。先核对拼写；若拼写正确仍报错，再执行 <code>pip install pandas</code> 安装。',
+    bad:'import panda as pd', good:'import pandas as pd', success:'✅ 改完重新运行即可；若提示未安装，再 pip install pandas。'
+  },
+  {
+    tab:'③ 名字未定义', title:'🚨 场景 3：变量名字报错', badge:'真实报错 · NAME ERROR',
+    terminal:`<div><span class="muted">$ python greet.py</span></div>
+<div>&nbsp;</div>
+<div><span class="kw">Traceback</span> (most recent call last):</div>
+<div>&nbsp;&nbsp;File <span class="str">"greet.py"</span>, line <span class="num">2</span>, in &lt;module&gt;</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">print</span>(<span class="str">mesage</span>)</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;^^^^^^</div>
+<div class="line-hl"><span class="err">NameError: name 'mesage' is not defined. Did you mean: 'message'?</span></div>`,
+    err:"NameError: name 'mesage' is not defined. Did you mean: 'message'?",
+    code:'message = "Hi"\nprint(mesage)',
+    note:'报错来自 print(mesage) 这一行。',
+    decode:[
+      ['NameError','错误类型："名字未定义"——用了一个不存在的变量。'],
+      ["name 'mesage' is not defined",'具体原因：没有叫 <b>mesage</b> 的变量。'],
+      ["Did you mean: 'message'?",'Python 的贴心提示："你是不是想写 <b>message</b>？"——答案几乎就写在报错里。'],
+      ['^ 符号','箭头指向出错的具体位置，帮你快速定位。']
+    ],
+    cause:'变量名拼写错误',
+    rootTitle:'找到根因：Python 已经把答案告诉你了',
+    rootDesc:'第一行定义了 <b>message</b>，第二行却写成 <b>mesage</b>（漏了一个 s）。注意最后那句 <code>Did you mean</code> —— 这是 Python 在提示正确拼写。养成读最后一行的习惯，很多错误一眼就能看出来。',
+    bad:'print(mesage)', good:'print(message)', success:'✅ 改完重新运行，程序正常输出。'
+  },
+  {
+    tab:'④ 语法错误', title:'🚨 场景 4：if 语句报错', badge:'真实报错 · SYNTAX ERROR',
+    terminal:`<div><span class="muted">$ python calc.py</span></div>
+<div>&nbsp;</div>
+<div>&nbsp;&nbsp;File <span class="str">"calc.py"</span>, line <span class="num">4</span></div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> score &gt; <span class="num">60</span></div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;^</div>
+<div class="line-hl"><span class="err">SyntaxError: expected ':'</span></div>`,
+    err:"SyntaxError: expected ':'",
+    code:'score = 75\nif score > 60\n    print("pass")',
+    note:'报错指向 if score > 60 这一行。',
+    decode:[
+      ['SyntaxError','错误类型："语法错误"——代码的写法不符合 Python 规则。'],
+      ["expected ':'",'具体原因："这里应该有一个<b>冒号</b> :"——<em>expected</em> = 期望 / 需要。'],
+      ['^ 符号','脱字符号指出缺少冒号的位置，就在这一行末尾。'],
+      ['File "calc.py", line 4','语法错误通常没有 Traceback，直接给文件名和行号。']
+    ],
+    cause:'缺少冒号',
+    rootTitle:'找到根因：if 语句末尾少了冒号',
+    rootDesc:'Python 的规则是：<b>if / for / while / def 等语句末尾必须加冒号 :</b>。报错里的 <code>expected</code> 是高频词，意思是"期望得到某样东西"——这里期望的就是冒号。',
+    bad:'if score > 60', good:'if score > 60:', success:'✅ 加上冒号后，注意下一行还要缩进。'
+  },
+  {
+    tab:'⑤ 缩进错误', title:'🚨 场景 5：代码块缩进报错', badge:'真实报错 · INDENTATION ERROR',
+    terminal:`<div><span class="muted">$ python judge.py</span></div>
+<div>&nbsp;</div>
+<div>&nbsp;&nbsp;File <span class="str">"judge.py"</span>, line <span class="num">3</span></div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">print</span>(<span class="str">"pass"</span>)</div>
+<div class="line-hl"><span class="err">IndentationError: expected an indented block after 'if' statement on line 2</span></div>`,
+    err:"IndentationError: expected an indented block after 'if' statement on line 2",
+    code:'score = 80\nif score > 60:\nprint("pass")',
+    note:'报错说第 3 行需要缩进。',
+    decode:[
+      ['IndentationError','错误类型："缩进错误"——缩进是 Python 语法的一部分。'],
+      ['indented block','"缩进的代码块"——属于 if 的语句必须向右缩进。'],
+      ["after 'if' statement on line 2",'具体位置：第 2 行的 if 语句之后，本该有缩进行。'],
+      ['python 的缩进','通常用 <b>4 个空格</b>，且全文统一，不要空格与 Tab 混用。']
+    ],
+    cause:'缺少缩进',
+    rootTitle:'找到根因：if 下面的语句没有缩进',
+    rootDesc:'Python 不用大括号，而是靠<b>缩进</b>表示代码属于哪个块。<code>print("pass")</code> 顶格写，Python 就不知道它属于 if。把它向右缩进 4 个空格即可。',
+    bad:'print("pass")（顶格）', good:'    print("pass")（缩进4格）', success:'✅ 缩进统一后，程序正常运行。'
+  },
+  {
+    tab:'⑥ 类型错误', title:'🚨 场景 6：字符串和数字相加', badge:'真实报错 · TYPE ERROR',
+    terminal:`<div><span class="muted">$ python total.py</span></div>
+<div>&nbsp;</div>
+<div><span class="kw">Traceback</span> (most recent call last):</div>
+<div>&nbsp;&nbsp;File <span class="str">"total.py"</span>, line <span class="num">2</span>, in &lt;module&gt;</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">print</span>(<span class="str">"总分："</span> + <span class="num">95</span>)</div>
+<div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;^^^^^^^^^^^^^^</div>
+<div class="line-hl"><span class="err">TypeError: can only concatenate str (not "int") to str</span></div>`,
+    err:'TypeError: can only concatenate str (not "int") to str',
+    code:'print("总分：" + 95)',
+    note:'报错来自字符串和整数的相加操作。',
+    decode:[
+      ['TypeError','错误类型："类型错误"——对某种类型做了不该做的操作。'],
+      ['concatenate','"拼接 / 连接"——这里是加号 + 想做的字符串拼接。'],
+      ['str / int','<em>str</em> = 字符串，<em>int</em> = 整数。报错说：字符串只能拼字符串，不能拼整数。'],
+      ['"总分：" + 95','出错代码：左边是文字，右边是数字，类型不一致。']
+    ],
+    cause:'类型不匹配',
+    rootTitle:'找到根因：把数字转成字符串，或用格式化',
+    rootDesc:'加号 <code>+</code> 两边要"同类"：字符串配字符串。数字 95 需要先用 <code>str()</code> 转成字符串，更推荐用 <b>f-string</b> 格式化，简洁又不易错。',
+    bad:'"总分：" + 95', good:'f"总分：{95}"', success:'✅ 用 str(95) 或 f-string 都能正常输出。'
+  }
+];
+
+let cur = 0;
+
+function buildTabs(){
+  document.getElementById('sceneTabs').innerHTML =
+    SCENARIOS.map((s,i)=>`<button class="scene-tab" onclick="renderScene(${i})">${s.tab}</button>`).join('') +
+    `<span class="scene-count" id="sceneCount"></span>`;
+}
+
+function renderScene(i){
+  cur = i;
+  const s = SCENARIOS[i];
+  document.querySelectorAll('.scene-tab').forEach((b,idx)=>b.classList.toggle('active', idx===i));
+  document.getElementById('sceneCount').textContent = `场景 ${i+1} / ${SCENARIOS.length}`;
+  document.getElementById('simTitle').textContent = s.title;
+  document.getElementById('simBadge').textContent = s.badge;
+  document.getElementById('terminal').innerHTML = s.terminal;
+  document.getElementById('fb').className = 'feedback';
+  document.getElementById('fb').innerHTML = '';
+  document.getElementById('reveal').classList.remove('show');
+}
+
+function choose(ans){
+  const s = SCENARIOS[cur];
+  const fb = document.getElementById('fb');
+  const reveal = document.getElementById('reveal');
+  fb.classList.add('show');
+  if(ans==='B'){
+    fb.className='feedback show right';
+    fb.innerHTML='<h4>✅ 选 B，完全正确！</h4>'+
+      '<p>把报错交给 AI 并<b>正确提问</b>，是小白最高效的路径。但"会问"是关键——不是只甩一句"报错了"，而是给出身份、完整报错、相关代码和明确要求。</p>'+
+      '<p>更重要的是：AI 给你的答案，你要能<b>读懂并验证</b>。本例的关键是 <b>'+s.cause+'</b>，下面把这句英文报错彻底拆开看。</p>';
+    document.getElementById('promptText').textContent =
+      '我是代码小白，请告诉我这行报错是什么意思，我该怎么改？\n\n'+
+      '【报错信息】\n'+s.err+'\n\n'+
+      '【相关代码】\n'+s.code+'\n\n'+
+      '【补充】'+s.note+'\n'+
+      '请用大白话解释错误原因，并给出具体的修改方法。';
+    document.getElementById('decodeRows').innerHTML =
+      s.decode.map(d=>`<div class="decode-row"><div class="part">${d[0]}</div><div class="desc">${d[1]}</div></div>`).join('');
+    document.getElementById('rootTitle').textContent = s.rootTitle;
+    document.getElementById('rootDesc').innerHTML = s.rootDesc;
+    document.getElementById('fixBad').textContent = s.bad;
+    document.getElementById('fixGood').textContent = s.good;
+    document.getElementById('successNote').textContent = s.success;
+    document.getElementById('nextBtn').style.display = (cur < SCENARIOS.length-1) ? '' : 'none';
+    reveal.classList.add('show');
+    reveal.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }else if(ans==='A'){
+    fb.className='feedback show wrong';
+    fb.innerHTML='<h4>⚠️ 别急着重装系统！</h4>'+
+      '<p>这跟硬件/系统<b>没有任何关系</b>。报错里已经写得很清楚，问题出在<b>'+s.cause+'</b>——重装一万次也解决不了。</p>'+
+      '<p>遇到报错先读最后一行，它往往直接告诉你答案。再想想 <b>选 B</b> 的做法。</p>';
+    reveal.classList.remove('show');
+  }else{
+    fb.className='feedback show wrong';
+    fb.innerHTML='<h4>⚠️ 硬改风险很大！</h4>'+
+      '<p>凭感觉乱删乱试，很可能<b>旧错没解决、又引入新错</b>。本例真正的问题是<b>'+s.cause+'</b>，要先定位再动手。</p>'+
+      '<p>试着 <b>选 B</b>：让 AI 用大白话解释，同时自己学会读懂报错。</p>';
+    reveal.classList.remove('show');
+  }
+}
+
+function resetSim(){
+  renderScene(cur);
+  document.getElementById('sim').scrollIntoView({behavior:'smooth'});
+}
+function nextScene(){
+  renderScene((cur+1) % SCENARIOS.length);
+  document.getElementById('sim').scrollIntoView({behavior:'smooth'});
+}
+function copyPrompt(){
+  const txt=document.getElementById('promptText').innerText;
+  navigator.clipboard.writeText(txt).then(()=>{
+    const t=document.getElementById('toast');t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),1800);
+  }).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);
+  });
+}
+buildTabs();
+renderScene(0);
+</script>
+</body>
+</html>
